@@ -213,7 +213,7 @@ onAuthStateChanged(auth, u => { rotear(u); });
 window.addEventListener('hashchange', () => { if (!$('#v-site').hidden || !$('#v-admin').hidden) abrirSite(auth.currentUser); });
 
 /* ================= CATÁLOGO ================= */
-let FILMES = [], filtro = 'todos';
+let FILMES = [], filtro = 'todos', termo = '';
 const ESTRELA = '<svg class="estrela" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#fff" points="12,1.5 14.9,8.6 22.5,8.9 16.6,13.8 18.6,21.2 12,17 5.4,21.2 7.4,13.8 1.5,8.9 9.1,8.6"/></svg>';
 const PLAY = '<div class="play"><span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#15130f"/></svg></span></div>';
 
@@ -317,7 +317,14 @@ function desenhar() {
   } else { hero.hidden = true; hero.innerHTML = ''; }
   // fileiras
   let html = '';
-  if (filtro === 'todos') {
+  const sem = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (termo) {
+    hero.hidden = true; hero.innerHTML = '';
+    const q = sem(termo);
+    const l = todos.filter(x => [x.f.titulo, x.f.original, x.f.direcao, x.f.ano, x.f.pais, colecaoDe(x.f)].some(v => sem(v).includes(q))).sort((a, b) => disponivel(b.f) - disponivel(a.f));
+    html = `<section class="fila"><h3>Resultados para “${esc(termo)}” <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3><div class="grade2">${l.map(card).join('')}</div></section>`;
+    if (!l.length) html += '<p class="fdesc" style="padding:20px clamp(16px,4vw,56px)">Nenhum filme encontrado.</p>';
+  } else if (filtro === 'todos') {
     for (const n of usadas) {
       const l = ver.filter(x => colecaoDe(x.f) === n);
       if (!l.length) continue;
@@ -423,10 +430,14 @@ function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-
 
 $('#linhas').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) abrir(+b.dataset.i); });
 $('#hero').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) abrir(+b.dataset.i); });
+$('#busca').addEventListener('input', e => { termo = e.target.value.trim(); desenhar(); if (termo) window.scrollTo({ top: 0 }); });
+$('#t-logo').addEventListener('click', e => { e.preventDefault(); termo = ''; $('#busca').value = ''; filtro = 'todos'; desenhar(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+$('#bt-menu').addEventListener('click', e => { e.stopPropagation(); const l = $('#menu-lista'); l.hidden = !l.hidden; $('#bt-menu').setAttribute('aria-expanded', !l.hidden); });
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) { $('#menu-lista').hidden = true; $('#bt-menu').setAttribute('aria-expanded', 'false'); } });
 $('#colecoes').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  filtro = b.dataset.c === 'Início' ? 'todos' : b.dataset.c;
-  desenhar(); window.scrollTo({ top: filtro === 'todos' ? 0 : $('#colecoes').offsetTop - 8 });
+  filtro = b.dataset.c === 'Início' ? 'todos' : b.dataset.c; termo = ''; $('#busca').value = '';
+  desenhar(); window.scrollTo({ top: filtro === 'todos' ? 0 : $('#hero').hidden ? 0 : $('#hero').offsetHeight - 58 });
 });
 $('#fechar').addEventListener('click', fechar);
 $('#janela').addEventListener('click', e => { if (e.target === e.currentTarget) fechar(); });

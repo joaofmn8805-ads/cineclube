@@ -252,6 +252,29 @@ body:has(#v-site:not([hidden])){background:#0b0b0b}
 .fila.off .card .img{filter:grayscale(.85) brightness(.7)}
 #v-site footer{border-color:var(--linha);color:var(--mut)}
 @media (max-width:720px){.hero{min-height:64vh}.hero .dentro{padding-bottom:32px}.mtopo .quem{display:none}}
+
+/* barra fixa sempre visível */
+.mtopo{position:fixed!important;top:0;left:0;right:0;z-index:50;background:rgba(11,11,11,.92)!important;backdrop-filter:blur(8px);border-bottom:1px solid #1e1e1e}
+.barra-topo{display:flex;align-items:center;gap:14px;height:58px}
+.barra-topo .logo{margin-right:0;text-decoration:none}
+.busca{flex:1;max-width:420px;margin-left:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:4px;background:#1a1a1a;border:1px solid #2a2a2a;color:#8f8a82}
+.busca:focus-within{border-color:var(--red)}
+.busca svg{width:17px;height:17px;flex:none}
+.busca input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:14.5px}
+.menu{position:relative}
+.bt-menu{position:relative;width:40px;height:38px;border-radius:4px;border:1px solid #2a2a2a;color:#fff;font-size:18px}
+.bt-menu:hover{border-color:#fff}
+.bt-menu .contador{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:18px}
+.menu-lista{position:absolute;right:0;top:46px;min-width:220px;padding:8px;border-radius:6px;background:#161616;border:1px solid #2a2a2a;box-shadow:0 16px 40px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.menu-lista[hidden]{display:none}
+.menu-lista .quem{padding:8px 10px 10px;font-size:13px;color:#8f8a82;border-bottom:1px solid #262626;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-lista a,.menu-lista button{padding:10px;border-radius:4px;text-align:left;font-size:14.5px;color:#fff;text-decoration:none}
+.menu-lista a:hover,.menu-lista button:hover{background:#222}
+.menu-lista .sair{color:#ff6b72}
+.hero{padding-top:58px}
+.colecoes{position:sticky;top:58px;z-index:40;background:#0b0b0b}
+#v-site:has(#hero[hidden]) .colecoes{margin-top:58px!important}
+@media (max-width:720px){.barra-topo .logo span{display:none}.busca{max-width:none}}
 </style>
 </head>
 <body>
@@ -332,7 +355,12 @@ body:has(#v-site:not([hidden])){background:#0b0b0b}
 
 <!-- ===== Catálogo ===== -->
 <div id="v-site" hidden>
-  <div class="wrapx mtopo"><div class="topo"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="currentColor" points="12,1.5 14.9,8.6 22.5,8.9 16.6,13.8 18.6,21.2 12,17 5.4,21.2 7.4,13.8 1.5,8.9 9.1,8.6"/></svg>Cineclube</span><span class="quem" id="t-quem"></span><nav><a href="#admin" id="t-admin" hidden>Aprovações<span class="contador" id="t-cont" hidden></span></a><button type="button" class="sair">Sair</button></nav></div></div>
+  <div class="mtopo wrapx"><div class="barra-topo">
+    <a class="logo" href="#" id="t-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="currentColor" points="12,1.5 14.9,8.6 22.5,8.9 16.6,13.8 18.6,21.2 12,17 5.4,21.2 7.4,13.8 1.5,8.9 9.1,8.6"/></svg><span>Cineclube</span></a>
+    <label class="busca"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.42 1.4-5.39-5.38A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg><input type="search" id="busca" placeholder="Buscar filme, diretor, ano…" aria-label="Buscar filmes" autocomplete="off"></label>
+    <div class="menu"><button type="button" class="bt-menu" id="bt-menu" aria-haspopup="true" aria-expanded="false" aria-label="Menu">☰<span class="contador" id="t-cont" hidden></span></button>
+      <div class="menu-lista" id="menu-lista" hidden><span class="quem" id="t-quem"></span><a href="#admin" id="t-admin" hidden>Aprovações</a><button type="button" class="sair">Sair</button></div></div>
+  </div></div>
   <section class="hero" id="hero"></section>
   <nav class="colecoes wrapx" id="colecoes" aria-label="Coleções"></nav>
   <main id="linhas"></main>
