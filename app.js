@@ -238,7 +238,7 @@ function linkEmbed(url) {
   let m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{20,})/);
   if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
   m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
-  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0';
+  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&hl=pt-BR&cc_lang_pref=pt-BR&cc_load_policy=1';
   m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (m) return 'https://player.vimeo.com/video/' + m[1];
   return '';
@@ -276,7 +276,11 @@ function abrir(i) {
   if (proprio) {
     tela.innerHTML = `<iframe src="${esc(proprio)}" title="${esc(f.titulo)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
   } else if (ext) {
-    tela.innerHTML = `<iframe src="${esc(linkEmbed(ext.url))}" title="${esc(f.titulo)} — ${esc(ext.site)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    const legenda = ext.legenda && /^legendas\/[\w.-]+\.vtt$/.test(ext.legenda) && /youtube/.test(linkEmbed(ext.url)) ? ext.legenda : '';
+    let src = linkEmbed(ext.url);
+    if (legenda) src = src.replace('cc_load_policy=1', 'cc_load_policy=0&enablejsapi=1&fs=0&origin=' + encodeURIComponent(location.origin));
+    tela.innerHTML = `<iframe id="tela-player" src="${esc(src)}" title="${esc(f.titulo)} — ${esc(ext.site)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    if (legenda) legendaPropria(tela, legenda);
     av.innerHTML = `<span>Este vídeo é de outro site: <b>${esc(ext.site)}</b> (${esc(dominio(ext.url))}). O Cineclube só o exibe aqui.</span><a href="${esc(ext.url)}" target="_blank" rel="noopener noreferrer">Ver no site original ↗</a>`;
     av.hidden = false;
   } else if (fontes.length) {
@@ -298,6 +302,53 @@ function abrir(i) {
   $('#janela').scrollTop = 0;
   history.replaceState(null, '', '#' + slug(f.titulo));
 }
+// Legenda própria (tradução do Cineclube) sobre o player do YouTube
+let apiYT;
+function carregarApiYT() {
+  if (!apiYT) apiYT = new Promise(ok => {
+    if (window.YT && YT.Player) return ok();
+    window.onYouTubeIframeAPIReady = () => ok();
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+  });
+  return apiYT;
+}
+const segs = t => { const p = t.split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; };
+function lerVtt(txt) {
+  return txt.replace(/\r/g, '').split(/\n\n+/).map(b => {
+    const m = b.match(/([\d:.]+)\s*-->\s*([\d:.]+)[^\n]*\n([\s\S]*)/);
+    return m && { a: segs(m[1]), b: segs(m[2]), t: m[3].trim() };
+  }).filter(Boolean);
+}
+async function legendaPropria(tela, arquivo) {
+  const caixa = document.createElement('div'); caixa.className = 'leg'; tela.appendChild(caixa);
+  const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'tela-fs'; bt.textContent = '⛶ Tela cheia'; bt.setAttribute('aria-label', 'Tela cheia com legenda');
+  bt.onclick = () => document.fullscreenElement ? document.exitFullscreen() : tela.requestFullscreen?.();
+  tela.appendChild(bt);
+  let cues = [];
+  try { cues = lerVtt(await (await fetch(arquivo)).text()); } catch (e) { return; }
+  await carregarApiYT();
+  const ifr = $('#tela-player'); if (!ifr || !document.contains(ifr)) return;
+  const player = new YT.Player(ifr);
+  // Sincronia quadro a quadro: o YouTube informa o tempo a cada ~250 ms;
+  // entre um aviso e outro, o tempo é calculado pelo relógio do navegador.
+  let ultimo = '', base = 0, baseEm = performance.now(), tocando = false, vel = 1;
+  const ler = () => { if (!player.getCurrentTime) return; const t = player.getCurrentTime(); if (t !== base) { base = t; baseEm = performance.now(); } };
+  player.addEventListener('onStateChange', e => { ler(); baseEm = performance.now(); tocando = e.data === 1; });
+  player.addEventListener('onReady', () => { ler(); tocando = player.getPlayerState() === 1; vel = player.getPlaybackRate() || 1; });
+  player.addEventListener('onPlaybackRateChange', e => { ler(); vel = e.data || 1; });
+  const quadro = () => {
+    if (!document.contains(caixa)) return;
+    ler();
+    const t = tocando ? base + (performance.now() - baseEm) / 1000 * vel : base;
+    let c = null;
+    for (const x of cues) { if (t < x.a) break; if (t < x.b) { c = x; break; } }
+    const txt = c ? c.t : '';
+    if (txt !== ultimo) { ultimo = txt; caixa.innerHTML = txt ? txt.split('\n').map(l => '<span>' + esc(l) + '</span>').join('<br>') : ''; }
+    requestAnimationFrame(quadro);
+  };
+  requestAnimationFrame(quadro);
+}
+
 function fechar() { $('#janela').close(); }
 function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
@@ -338,7 +389,7 @@ async function painel() {
   $('#a-filmes').innerHTML = FILMES.length
     ? FILMES.map((f, i) => `<div class="linha"><div class="pess"><b>${esc(f.titulo)}</b><small>${esc(f.ano)} · ${esc(f.tipo)}${temGratis(f) ? ' · grátis para ver' : ''}</small></div><div class="acoes"><button type="button" data-ed="${i}">Editar</button><button type="button" class="nao" data-del="${i}">Excluir</button></div></div>`).join('')
     : '<div class="vazio">Nenhum filme no banco ainda.</div>';
-  $('#a-semente').hidden = FILMES.length > 0;
+  $('#a-semente').hidden = false;
   $('#t-cont').hidden = !pend.length; $('#t-cont').textContent = pend.length;
 }
 
@@ -363,7 +414,7 @@ $('#a-filmes').addEventListener('click', async e => {
     for (const k of ['titulo', 'original', 'ano', 'tipo', 'direcao', 'pais', 'sinopse', 'contexto', 'video']) form.elements[k].value = f[k] ?? '';
     form.elements.c1.value = f.cores?.[0] || '#2a2a2a'; form.elements.c2.value = f.cores?.[1] || '#8c1c13';
     form.elements.perguntas.value = (f.perguntas || []).join('\n');
-    form.elements.fontes.value = (f.fontes || []).map(x => [x.site, x.url, x.nota].filter(Boolean).join(' | ')).join('\n');
+    form.elements.fontes.value = (f.fontes || []).map(x => [x.site, x.url, x.nota || ''].concat(x.legenda ? [x.legenda] : []).join(' | ').replace(/ \| $/, '')).join('\n');
     form.hidden = false; form.scrollIntoView({ behavior: 'smooth' });
   }
   if (del) {
@@ -375,7 +426,7 @@ $('#a-filmes').addEventListener('click', async e => {
 form.addEventListener('submit', async e => {
   e.preventDefault(); const el = form.elements;
   const fontes = el.fontes.value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0] && p[1])
-    .map(([site, url, nota]) => ({ site, url, nota: nota || '' }));
+    .map(([site, url, nota, legenda]) => ({ site, url, nota: nota || '', ...(legenda ? { legenda } : {}) }));
   const ruim = fontes.find(x => !seguro(x.url));
   if (ruim) return aviso($('#a-fmsg'), 'O link de "' + ruim.site + '" precisa começar com https://');
   if (el.video.value && !linkEmbed(el.video.value)) return aviso($('#a-fmsg'), 'O vídeo próprio precisa ser um link do Google Drive, YouTube ou Vimeo.');
@@ -397,7 +448,8 @@ $('#a-semente').onclick = async () => {
   $('#a-semente').disabled = true;
   const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
   const b = writeBatch(db);
-  FILMES_INICIAIS.forEach((f, i) => b.set(doc(db, 'filmes', slug(f.titulo)), { ...f, ordem: i }));
+  const ja = new Set(FILMES.map(f => f.id));
+  FILMES_INICIAIS.forEach((f, i) => { if (!ja.has(slug(f.titulo))) b.set(doc(db, 'filmes', slug(f.titulo)), { ...f, ordem: i }); });
   try { await b.commit(); } catch (er) { alertaPainel(erro(er)); }
   $('#a-semente').disabled = false; await carregarFilmes(); painel();
 };
