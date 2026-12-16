@@ -256,23 +256,71 @@ function versao(f) {
 }
 const seloVersao = f => ehMudo(f) ? 'Mudo' : legCineclube(f) ? 'Legenda Cineclube' : (f.fontes || []).length ? 'Legendado' : '';
 
+// ===== Catálogo: destaque + fileiras por coleção =====
+const COLECOES = [
+  ['Sergei Eisenstein', 'A obra do mestre da montagem soviética, do cinema mudo a Ivan, o Terrível.'],
+  ['Cinema soviético', 'Clássicos de Pudovkin e Vertov sobre a Revolução e a construção do socialismo.'],
+  ['Revolução Cubana · ficção', 'A luta contra Batista e a nova Cuba contadas em filmes de ficção.'],
+  ['Revolução Cubana · documentários', 'Registros, ensaios e testemunhos da Revolução e da sua política internacional.']
+];
+const disponivel = f => !!(linkEmbed(f.video) || (f.fontes || []).some(x => linkEmbed(x.url)));
+const colecaoDe = f => f.colecao || (f.tipo === 'Documentário' ? 'Documentários' : 'Outros filmes');
+const ytId = f => { for (const u of [f.video, ...(f.fontes || []).map(x => x.url)]) { const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|embed\/)([\w-]{11})/); if (m) return m[1]; } return ''; };
+const thumb = f => { const id = ytId(f); return id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : ''; };
+// Capa oficial (pôster) > imagem do vídeo > cartaz tipográfico
+function capaUrl(f) {
+  const u = seguro(f.capa); if (!u) return '';
+  const m = u.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)(\w\/\w\w\/)([^/]+)$/);
+  return m ? m[1] + 'thumb/' + m[2] + m[3] + '/500px-' + m[3] + (/\.(webm|tiff?)$/i.test(m[3]) ? '.jpg' : '') : u;
+}
+function card({ f, i }) {
+  const c = capaUrl(f), t = c ? '' : thumb(f), sv = seloVersao(f);
+  return `<button type="button" class="card${c ? '' : ' semcapa'}" data-i="${i}" aria-label="${esc(f.titulo)}, ${esc(f.ano)}">
+    <div class="img" style="--c1:${esc(f.cores?.[0] || '#1a1a1a')};--c2:${esc(f.cores?.[1] || '#5a1414')}">
+      ${c ? `<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.o!=='1'){this.dataset.o='1';this.src='${esc(seguro(f.capa))}'}else{this.remove()}">` : t ? `<img src="${esc(t)}" alt="" loading="lazy" class="still">` : ''}
+      ${c ? '' : `<span class="cartaz"><small>${esc(f.ano)}</small><b>${esc(f.titulo)}</b><small>${esc(f.direcao)}</small></span>`}
+      ${sv ? `<span class="tag${legCineclube(f) ? ' cine' : ''}">${esc(sv)}</span>` : ''}
+    </div>
+    <div class="nome">${esc(f.titulo)}</div>
+    <div class="sub">${esc(f.direcao)} · ${esc(f.ano)}</div>
+  </button>`;
+}
 function desenhar() {
-  const lista = FILMES.map((f, i) => ({ f, i })).filter(({ f }) => filtro === 'todos' || (filtro === 'gratis' ? temGratis(f) : f.tipo === filtro));
-  $('#grade').innerHTML = lista.map(({ f, i }) => `
-    <button type="button" class="filme" data-i="${i}" aria-label="${esc(f.titulo)}, ${esc(f.ano)}">
-      <div class="capa" style="--c1:${esc(f.cores?.[0] || '#2a2a2a')};--c2:${esc(f.cores?.[1] || '#8c1c13')}">
-        ${ESTRELA}
-        <span class="ano">${esc(f.ano)}</span>
-        <span class="tit${String(f.titulo).length > 22 ? ' longo' : ''}">${esc(f.titulo)}</span>
-        ${PLAY}
-      </div>
-      <div class="info">
-        <b>${esc(f.titulo)}</b>
-        <small>${esc(f.direcao)} · ${esc(f.pais)}</small>
-        <span class="selo">${esc(f.tipo)}</span>${temGratis(f) ? ' <span class="selo gratis">Grátis</span>' : ''}${seloVersao(f) ? ' <span class="selo">' + esc(seloVersao(f)) + '</span>' : ''}
-      </div>
-    </button>`).join('') || '<p class="vazio">Nenhum filme aqui ainda.</p>';
-  $('#conta').textContent = lista.length + (lista.length === 1 ? ' filme' : ' filmes');
+  const todos = FILMES.map((f, i) => ({ f, i }));
+  const ver = todos.filter(x => disponivel(x.f));
+  const nomes = [...COLECOES.map(c => c[0]), ...new Set(todos.map(x => colecaoDe(x.f)).filter(n => !COLECOES.some(c => c[0] === n)))];
+  const usadas = nomes.filter(n => todos.some(x => colecaoDe(x.f) === n));
+  // abas de coleção
+  $('#colecoes').innerHTML = ['Início', ...usadas].map(n => `<button type="button" data-c="${esc(n)}" aria-pressed="${filtro === n || (filtro === 'todos' && n === 'Início')}">${esc(n)}</button>`).join('');
+  // destaque
+  const d = (ver.find(x => x.f.destaque) || ver.find(x => legCineclube(x.f)) || ver[0]);
+  const hero = $('#hero');
+  if (d && (filtro === 'todos')) {
+    const t = ytId(d.f);
+    hero.hidden = false;
+    hero.style.backgroundImage = t ? `url("https://i.ytimg.com/vi/${t}/maxresdefault.jpg"), url("https://i.ytimg.com/vi/${t}/hqdefault.jpg")` : '';
+    hero.innerHTML = `<div class="dentro"><div class="rotulo">Em destaque · ${esc(colecaoDe(d.f))}</div><h2>${esc(d.f.titulo)}</h2>
+      <div class="meta">${esc([d.f.ano, d.f.direcao, d.f.pais].filter(Boolean).join(' · '))}${versao(d.f) ? ' · ' + esc(versao(d.f)) : ''}</div>
+      <p>${esc(d.f.sinopse)}</p>
+      <div class="acoes"><button type="button" class="bt-ver" data-i="${d.i}">▶ Assistir</button><button type="button" class="bt-info" data-i="${d.i}">Sobre o filme</button></div></div>`;
+  } else { hero.hidden = true; hero.innerHTML = ''; }
+  // fileiras
+  let html = '';
+  if (filtro === 'todos') {
+    for (const n of usadas) {
+      const l = ver.filter(x => colecaoDe(x.f) === n);
+      if (!l.length) continue;
+      const desc = (COLECOES.find(c => c[0] === n) || [])[1] || '';
+      html += `<section class="fila"><h3>${esc(n)} <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3>${desc ? `<p class="fdesc">${esc(desc)}</p>` : ''}<div class="trilho">${l.map(card).join('')}</div></section>`;
+    }
+    const off = todos.filter(x => !disponivel(x.f));
+    if (off.length) html += `<section class="fila off"><h3>Para debater <small>sem exibição gratuita por enquanto</small></h3><p class="fdesc">Filmes com ficha e perguntas de debate, mas sem uma versão gratuita e legal para assistir aqui.</p><div class="trilho">${off.map(card).join('')}</div></section>`;
+  } else {
+    const l = todos.filter(x => colecaoDe(x.f) === filtro).sort((a, b) => disponivel(b.f) - disponivel(a.f));
+    const desc = (COLECOES.find(c => c[0] === filtro) || [])[1] || '';
+    html = `<section class="fila"><h3>${esc(filtro)} <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3>${desc ? `<p class="fdesc">${esc(desc)}</p>` : ''}<div class="grade2">${l.map(card).join('')}</div></section>`;
+  }
+  $('#linhas').innerHTML = html || '<p class="fdesc" style="padding:40px 0">Nenhum filme aqui ainda.</p>';
 }
 
 function abrir(i) {
@@ -362,12 +410,12 @@ async function legendaPropria(tela, arquivo) {
 function fechar() { $('#janela').close(); }
 function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
-$('#grade').addEventListener('click', e => { const b = e.target.closest('.filme'); if (b) abrir(+b.dataset.i); });
-document.querySelector('.filtros').addEventListener('click', e => {
+$('#linhas').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) abrir(+b.dataset.i); });
+$('#hero').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) abrir(+b.dataset.i); });
+$('#colecoes').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  filtro = b.dataset.f;
-  document.querySelectorAll('.filtros button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  desenhar();
+  filtro = b.dataset.c === 'Início' ? 'todos' : b.dataset.c;
+  desenhar(); window.scrollTo({ top: filtro === 'todos' ? 0 : $('#colecoes').offsetTop - 8 });
 });
 $('#fechar').addEventListener('click', fechar);
 $('#janela').addEventListener('click', e => { if (e.target === e.currentTarget) fechar(); });
@@ -421,7 +469,7 @@ $('#a-filmes').addEventListener('click', async e => {
   const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
   if (ed) {
     const f = FILMES[+ed.dataset.ed]; editando = f.id; aviso($('#a-fmsg'), '');
-    for (const k of ['titulo', 'original', 'ano', 'tipo', 'direcao', 'pais', 'audio', 'sinopse', 'contexto', 'video']) form.elements[k].value = f[k] ?? '';
+    for (const k of ['titulo', 'original', 'ano', 'tipo', 'colecao', 'capa', 'direcao', 'pais', 'audio', 'sinopse', 'contexto', 'video']) form.elements[k].value = f[k] ?? '';
     form.elements.c1.value = f.cores?.[0] || '#2a2a2a'; form.elements.c2.value = f.cores?.[1] || '#8c1c13';
     form.elements.perguntas.value = (f.perguntas || []).join('\n');
     form.elements.fontes.value = (f.fontes || []).map(x => [x.site, x.url, x.nota || ''].concat(x.legenda ? [x.legenda] : []).join(' | ').replace(/ \| $/, '')).join('\n');
@@ -442,7 +490,7 @@ form.addEventListener('submit', async e => {
   if (el.video.value && !linkEmbed(el.video.value)) return aviso($('#a-fmsg'), 'O vídeo próprio precisa ser um link do Google Drive, YouTube ou Vimeo.');
   const dados = {
     titulo: el.titulo.value.trim(), original: el.original.value.trim(), ano: +el.ano.value, tipo: el.tipo.value,
-    direcao: el.direcao.value.trim(), pais: el.pais.value.trim(), audio: el.audio.value.trim(), cores: [el.c1.value, el.c2.value],
+    direcao: el.direcao.value.trim(), pais: el.pais.value.trim(), audio: el.audio.value.trim(), colecao: el.colecao.value.trim(), capa: seguro(el.capa.value.trim()), cores: [el.c1.value, el.c2.value],
     sinopse: el.sinopse.value.trim(), contexto: el.contexto.value.trim(),
     perguntas: el.perguntas.value.split('\n').map(x => x.trim()).filter(Boolean),
     video: el.video.value.trim(), fontes
@@ -459,8 +507,8 @@ $('#a-semente').onclick = async () => {
   const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
   const b = writeBatch(db);
   const ja = new Set(FILMES.map(f => f.id));
-  // Novos: entram inteiros. Já existentes: só atualiza áudio e fontes (legendas), sem mexer no resto.
-  FILMES_INICIAIS.forEach((f, i) => { const r = doc(db, 'filmes', slug(f.titulo)); if (!ja.has(r.id)) b.set(r, { ...f, ordem: i }); else b.set(r, { audio: f.audio || '', fontes: f.fontes || [] }, { merge: true }); });
+  // Novos: entram inteiros. Já existentes: só atualiza capa, coleção, áudio e fontes (legendas), sem mexer no resto.
+  FILMES_INICIAIS.forEach((f, i) => { const r = doc(db, 'filmes', slug(f.titulo)); if (!ja.has(r.id)) b.set(r, { ...f, ordem: i }); else b.set(r, { audio: f.audio || '', colecao: f.colecao || '', destaque: !!f.destaque, capa: f.capa || '', fontes: f.fontes || [] }, { merge: true }); });
   try { await b.commit(); } catch (er) { alertaPainel(erro(er)); }
   $('#a-semente').disabled = false; await carregarFilmes(); painel();
 };

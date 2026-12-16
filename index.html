@@ -197,6 +197,59 @@ form.f{display:flex;flex-direction:column;gap:16px;margin-top:24px}
   .form-filme{grid-template-columns:1fr}
   .adm h2{font-size:32px}
 }
+
+/* ===== catálogo estilo MUBI, acento vermelho ===== */
+body:has(#v-site:not([hidden])){background:#0b0b0b}
+#v-site{--bg:#0b0b0b;--tx:#f1efea;--mut:#8f8a82;--linha:#232323;--red:#e2232e;background:var(--bg);color:var(--tx);min-height:100vh}
+.wrapx{padding:0 clamp(16px,4vw,56px)}
+.mtopo{position:absolute;top:0;left:0;right:0;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.75),transparent)}
+.mtopo .topo{border:0;padding:18px 0}
+.logo{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-weight:800;font-size:19px;letter-spacing:.02em;color:#fff}
+.logo svg{width:18px;height:18px;color:var(--red)}
+.mtopo .quem{color:#bdb7ad}
+.mtopo nav a,.mtopo nav button{color:#fff}
+.hero{position:relative;min-height:min(78vh,720px);display:flex;align-items:flex-end;background:#111 center/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,11,.95) 0%,rgba(11,11,11,.55) 45%,rgba(11,11,11,.1) 100%),linear-gradient(0deg,#0b0b0b 0%,transparent 40%)}
+.hero .dentro{position:relative;max-width:620px;padding:0 clamp(16px,4vw,56px) 56px}
+.hero .rotulo{font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.hero h2{margin-top:10px;font-family:var(--serif);font-weight:700;font-size:clamp(38px,6vw,72px);line-height:.98;letter-spacing:-.015em;color:#fff}
+.hero .meta{margin-top:12px;font-size:14px;color:#c9c3b8}
+.hero p{margin-top:14px;font-size:16.5px;color:#ddd7cc;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hero .acoes{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.bt-ver{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:4px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.bt-ver:hover{background:#c41a24}
+.bt-info{padding:12px 20px;border-radius:4px;border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:600;font-size:15px}
+.bt-info:hover{border-color:#fff}
+.colecoes{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--linha);scrollbar-width:none}
+.colecoes button{flex:none;padding:10px 4px;margin-right:18px;font-size:14.5px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.colecoes button:hover{color:#fff}
+.colecoes button[aria-pressed="true"]{color:#fff;border-bottom-color:var(--red)}
+#linhas{padding:12px 0 72px}
+.fila{margin-top:38px}
+.fila h3{display:flex;align-items:baseline;gap:12px;padding:0 clamp(16px,4vw,56px);font-size:20px;font-weight:700;color:#fff}
+.fila h3 small{font-size:13px;font-weight:500;color:var(--mut)}
+.fila .fdesc{padding:4px clamp(16px,4vw,56px) 0;font-size:14px;color:var(--mut);max-width:760px}
+.trilho{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(140px,15vw,210px);gap:16px;overflow-x:auto;padding:16px clamp(16px,4vw,56px) 10px;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.grade2{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 16px;padding:16px clamp(16px,4vw,56px)}
+.card{display:flex;flex-direction:column;justify-content:flex-start;align-self:start;text-align:left;color:inherit;min-width:0}
+.card .img{position:relative;aspect-ratio:2/3;border-radius:3px;overflow:hidden;background:var(--c1,#1a1a1a);box-shadow:0 10px 24px -14px rgba(0,0,0,.9)}
+.card.semcapa .img::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 100% 0%,var(--c2,#5a1414) 0%,transparent 65%)}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.card img.still{opacity:.35;filter:grayscale(.4)}
+.cartaz{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;padding:14px;color:#fff}
+.cartaz b{font-family:var(--serif);font-weight:700;font-size:clamp(17px,1.6vw,22px);line-height:1.05;overflow-wrap:break-word;hyphens:auto}
+.cartaz small{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.cartaz small:last-child{text-transform:none;letter-spacing:0}
+.card .tag{position:absolute;top:8px;left:8px;z-index:2;padding:2px 7px;border-radius:2px;background:rgba(0,0,0,.75);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.card .tag.cine{background:var(--red)}
+.card .nome{margin-top:10px;font-size:14.5px;font-weight:600;line-height:1.25;color:#fff}
+.card .sub{margin-top:2px;font-size:12.5px;color:var(--mut)}
+.card:hover img{transform:scale(1.04)}
+.card:hover .img{outline:2px solid var(--red);outline-offset:-2px}
+.card:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.fila.off .card .img{filter:grayscale(.85) brightness(.7)}
+#v-site footer{border-color:var(--linha);color:var(--mut)}
+@media (max-width:720px){.hero{min-height:64vh}.hero .dentro{padding-bottom:32px}.mtopo .quem{display:none}}
 </style>
 </head>
 <body>
@@ -277,26 +330,10 @@ form.f{display:flex;flex-direction:column;gap:16px;margin-top:24px}
 
 <!-- ===== Catálogo ===== -->
 <div id="v-site" hidden>
-  <div class="wrap"><div class="topo"><span class="quem" id="t-quem"></span><nav><a href="#admin" id="t-admin" hidden>Aprovações<span class="contador" id="t-cont" hidden></span></a><button type="button" class="sair">Sair</button></nav></div></div>
-  <header>
-    <div class="wrap">
-      <div class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="currentColor" points="12,1.5 14.9,8.6 22.5,8.9 16.6,13.8 18.6,21.2 12,17 5.4,21.2 7.4,13.8 1.5,8.9 9.1,8.6"/></svg>Cineclube</div>
-      <h1>A Revolução<br>Cubana <em>no cinema</em></h1>
-      <p class="lead">Filmes e documentários para assistir e debater: a guerrilha, a vitória de 1959 e a construção de uma nova sociedade.</p>
-    </div>
-  </header>
-  <main class="wrap">
-    <div class="barra">
-      <div class="filtros" role="group" aria-label="Filtrar">
-        <button type="button" data-f="todos" aria-pressed="true">Todos</button>
-        <button type="button" data-f="gratis" aria-pressed="false">Grátis para ver</button>
-        <button type="button" data-f="Ficção" aria-pressed="false">Ficção</button>
-        <button type="button" data-f="Documentário" aria-pressed="false">Documentários</button>
-      </div>
-      <span class="conta" id="conta"></span>
-    </div>
-    <div class="grade" id="grade"></div>
-  </main>
+  <div class="wrapx mtopo"><div class="topo"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="currentColor" points="12,1.5 14.9,8.6 22.5,8.9 16.6,13.8 18.6,21.2 12,17 5.4,21.2 7.4,13.8 1.5,8.9 9.1,8.6"/></svg>Cineclube</span><span class="quem" id="t-quem"></span><nav><a href="#admin" id="t-admin" hidden>Aprovações<span class="contador" id="t-cont" hidden></span></a><button type="button" class="sair">Sair</button></nav></div></div>
+  <section class="hero" id="hero"></section>
+  <nav class="colecoes wrapx" id="colecoes" aria-label="Coleções"></nav>
+  <main id="linhas"></main>
   <footer><div class="wrap">Cineclube · para assistir em grupo e debater. Os vídeos de outros sites são exibidos a partir da fonte original, com o crédito de quem publicou.</div></footer>
 </div>
 
@@ -321,6 +358,8 @@ form.f{display:flex;flex-direction:column;gap:16px;margin-top:24px}
       <div class="campo"><label>Título</label><input name="titulo" required></div>
       <div class="campo"><label>Título original</label><input name="original"></div>
       <div class="campo"><label>Ano</label><input name="ano" type="number" min="1890" max="2100" required></div>
+      <div class="campo"><label>Capa oficial (link da imagem do pôster, https://…)</label><input name="capa" placeholder="https://upload.wikimedia.org/…"></div>
+      <div class="campo"><label>Coleção (fileira no site)</label><input name="colecao" list="l-colecoes" placeholder="Sergei Eisenstein"><datalist id="l-colecoes"><option>Sergei Eisenstein</option><option>Cinema soviético</option><option>Revolução Cubana · ficção</option><option>Revolução Cubana · documentários</option></datalist></div>
       <div class="campo"><label>Tipo</label><select name="tipo"><option>Ficção</option><option>Documentário</option></select></div>
       <div class="campo"><label>Direção</label><input name="direcao"></div>
       <div class="campo"><label>País</label><input name="pais"></div>
