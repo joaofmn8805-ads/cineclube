@@ -222,7 +222,7 @@ async function carregarFilmes() {
   FILMES = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordem ?? 999) - (b.ordem ?? 999) || a.ano - b.ano);
   // Completa capa, coleção, áudio, destaque e legendas a partir da lista oficial, sem depender do botão do painel
   try {
-    const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
+    const { FILMES_INICIAIS } = await import('./filmes-iniciais.js?v=20261216');
     const base = new Map(FILMES_INICIAIS.map(f => [slug(f.titulo), f]));
     for (const f of FILMES) {
       const b = base.get(f.id); if (!b) continue;
@@ -533,7 +533,7 @@ form.addEventListener('submit', async e => {
 });
 $('#a-semente').onclick = async () => {
   $('#a-semente').disabled = true;
-  const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
+  const { FILMES_INICIAIS } = await import('./filmes-iniciais.js?v=20261216');
   const b = writeBatch(db);
   const ja = new Set(FILMES.map(f => f.id));
   // Novos: entram inteiros. Já existentes: só atualiza capa, coleção, áudio e fontes (legendas), sem mexer no resto.
