@@ -2,7 +2,7 @@
    na página de administração. Clicar de novo atualiza estes filmes (mantém os outros). */
 export const FILMES_INICIAIS = [
   {
-    titulo: 'A Greve', original: 'Стачка (Statchka)', ano: 1925, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'A Greve', original: 'Стачка (Statchka)', ano: 1925, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção', audio: 'mudo',
     cores: ['#26211c', '#7a2a1d'],
     sinopse: 'Numa fábrica da Rússia tsarista de 1903, o suicídio de um operário acusado injustamente de roubo deflagra uma greve. Patrões, polícia e espiões se unem para esmagar o movimento.',
     contexto: 'Primeiro longa de Eisenstein, feito com o Proletkult. O herói não é um indivíduo, mas a massa operária. É aqui que nasce a "montagem de atrações", com a famosa comparação entre o massacre e o abate de gado.',
@@ -11,7 +11,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'Cinema Hoje e Ontem (YouTube)', url: 'https://www.youtube.com/watch?v=kidNu4iiAVk', nota: 'Filme mudo em domínio público, com cartelas legendadas em português.' }]
   },
   {
-    titulo: 'O Encouraçado Potemkin', original: 'Броненосец «Потёмкин» (Bronenossets Potiomkin)', ano: 1925, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'O Encouraçado Potemkin', original: 'Броненосец «Потёмкин» (Bronenossets Potiomkin)', ano: 1925, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção', audio: 'mudo',
     cores: ['#1b2230', '#8c1c13'],
     sinopse: 'Em 1905, os marinheiros do encouraçado Potemkin se revoltam contra a carne podre e os oficiais. O povo de Odessa apoia o motim e é massacrado pelos cossacos na escadaria do porto.',
     contexto: 'Encomendado para os 20 anos da Revolução de 1905. A sequência da escadaria de Odessa é uma das mais estudadas da história do cinema e mostra a montagem como arma política.',
@@ -20,7 +20,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'GW Remasters (YouTube)', url: 'https://www.youtube.com/watch?v=JlM2NKvLyFg', nota: 'Restauração em 4K de filme em domínio público, com legenda em português.' }]
   },
   {
-    titulo: 'Outubro', original: 'Октябрь (Oktiabr)', ano: 1927, direcao: 'Serguei Eisenstein e Grigori Aleksandrov', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'Outubro', original: 'Октябрь (Oktiabr)', ano: 1927, direcao: 'Serguei Eisenstein e Grigori Aleksandrov', pais: 'URSS', tipo: 'Ficção', audio: 'mudo',
     cores: ['#2a1d1d', '#b2231a'],
     sinopse: 'De fevereiro a outubro de 1917: a queda do tsar, o Governo Provisório de Kerenski, as Jornadas de Julho, a volta de Lênin e a tomada do Palácio de Inverno.',
     contexto: 'Feito para os 10 anos da Revolução, com milhares de figurantes e cenas filmadas no próprio Palácio de Inverno. Também conhecido como "Dez Dias que Abalaram o Mundo".',
@@ -29,7 +29,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'Cinema Hoje e Ontem (YouTube)', url: 'https://www.youtube.com/watch?v=WvR4jHZFfs4', nota: 'Filme mudo em domínio público, com cartelas legendadas em português.' }]
   },
   {
-    titulo: 'A Linha Geral', original: 'Старое и новое (O Velho e o Novo)', ano: 1929, direcao: 'Serguei Eisenstein e Grigori Aleksandrov', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'A Linha Geral', original: 'Старое и новое (O Velho e o Novo)', ano: 1929, direcao: 'Serguei Eisenstein e Grigori Aleksandrov', pais: 'URSS', tipo: 'Ficção', audio: 'mudo',
     cores: ['#2b2a1a', '#6b7a2a'],
     sinopse: 'Marfa, uma camponesa pobre, luta para criar uma cooperativa leiteira na aldeia contra a desconfiança dos vizinhos, a burocracia e os kulaks.',
     contexto: 'Filme sobre a coletivização do campo, refeito durante as mudanças na linha do partido. A cena da desnatadeira mecânica é uma celebração quase religiosa da técnica a serviço do povo.',
@@ -38,7 +38,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'GW Remasters (YouTube)', url: 'https://www.youtube.com/watch?v=Fh3GPDqN_QM', nota: 'Restauração em 4K de filme em domínio público, com legenda em português.' }]
   },
   {
-    titulo: 'Alexandre Nevsky', original: 'Александр Невский (Aleksandr Nevski)', ano: 1938, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'Alexandre Nevsky', original: 'Александр Невский (Aleksandr Nevski)', ano: 1938, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção', audio: 'Russo',
     cores: ['#1c2733', '#d8dde3'],
     sinopse: 'No século XIII, os cavaleiros teutônicos invadem a Rússia. O príncipe Alexandre reúne camponeses e artesãos e derrota os invasores na batalha sobre o lago gelado.',
     contexto: 'Primeiro filme sonoro de Eisenstein, com música de Prokofiev. Feito às vésperas da guerra contra o nazismo, a invasão teutônica é uma clara alegoria da ameaça alemã.',
@@ -47,7 +47,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'GW Remasters (YouTube)', url: 'https://www.youtube.com/watch?v=T_khWsS-UUw', nota: 'Restauração em 4K, com legenda em português.' }]
   },
   {
-    titulo: 'Ivan, o Terrível – Parte 1', original: 'Иван Грозный (Ivan Grozni)', ano: 1944, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'Ivan, o Terrível – Parte 1', original: 'Иван Грозный (Ivan Grozni)', ano: 1944, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção', audio: 'Russo',
     cores: ['#1a1410', '#a07a2c'],
     sinopse: 'Coroado primeiro tsar de toda a Rússia, Ivan IV enfrenta os boiardos, toma Kazan, quase morre doente e, traído pelos mais próximos, se retira de Moscou à espera do chamado do povo.',
     contexto: 'Filmado em Alma-Ata durante a guerra, com Nikolai Tcherkassov e música de Prokofiev. A Parte 1 ganhou o Prêmio Stalin; o tema é a unificação do Estado contra a nobreza feudal.',
@@ -56,7 +56,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'Mosfilm (canal oficial no YouTube)', url: 'https://www.youtube.com/watch?v=jJmsV10MTJE', nota: 'Publicado pelo próprio estúdio. Legenda em português traduzida pelo Cineclube.', legenda: 'legendas/ivan-o-terrivel-parte-1.vtt' }]
   },
   {
-    titulo: 'Ivan, o Terrível – Parte 2', original: 'Иван Грозный. Боярский заговор (A Conspiração dos Boiardos)', ano: 1945, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'Ivan, o Terrível – Parte 2', original: 'Иван Грозный. Боярский заговор (A Conspiração dos Boiardos)', ano: 1945, direcao: 'Serguei Eisenstein', pais: 'URSS', tipo: 'Ficção', audio: 'Russo',
     cores: ['#2a0f12', '#c2352a'],
     sinopse: 'Ivan volta a Moscou, cria a opritchnina e enfrenta a conspiração dos boiardos liderada por sua tia Efrossínia, que quer pôr no trono o filho Vladímir.',
     contexto: 'Concluída em 1946, foi proibida por Stálin, que criticou a imagem de um tsar hesitante e da opritchnina. Só estreou em 1958, depois da morte de Eisenstein. Tem uma famosa sequência em cores.',
@@ -65,7 +65,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'Mosfilm (canal oficial no YouTube)', url: 'https://www.youtube.com/watch?v=i5g-Ss9BDR4', nota: 'Publicado pelo próprio estúdio. Legenda em português traduzida pelo Cineclube.', legenda: 'legendas/ivan-o-terrivel-parte-2.vtt' }]
   },
   {
-    titulo: 'A Mãe', original: 'Мать (Mat)', ano: 1926, direcao: 'Vsevolod Pudovkin', pais: 'URSS', tipo: 'Ficção',
+    titulo: 'A Mãe', original: 'Мать (Mat)', ano: 1926, direcao: 'Vsevolod Pudovkin', pais: 'URSS', tipo: 'Ficção', audio: 'mudo',
     cores: ['#231d1a', '#8a3b2a'],
     sinopse: 'Durante a Revolução de 1905, uma mãe operária entrega sem querer o filho revolucionário à polícia. Ao ver a injustiça do julgamento, ela própria toma a bandeira da luta.',
     contexto: 'Adaptação do romance de Máximo Górki. Ao lado de Potemkin, é um dos pilares do cinema soviético mudo; Pudovkin foca na tomada de consciência de uma pessoa comum.',
@@ -74,7 +74,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'Cinema Hoje e Ontem (YouTube)', url: 'https://www.youtube.com/watch?v=GRPAfKRK2eo', nota: 'Filme mudo em domínio público, com cartelas legendadas em português.' }]
   },
   {
-    titulo: 'Um Homem com uma Câmera', original: 'Человек с киноаппаратом (Tchelovek s kinoapparatom)', ano: 1929, direcao: 'Dziga Vertov', pais: 'URSS', tipo: 'Documentário',
+    titulo: 'Um Homem com uma Câmera', original: 'Человек с киноаппаратом (Tchelovek s kinoapparatom)', ano: 1929, direcao: 'Dziga Vertov', pais: 'URSS', tipo: 'Documentário', audio: 'mudo',
     cores: ['#151515', '#c9c2b0'],
     sinopse: 'Um dia na vida das cidades soviéticas, do amanhecer à noite: fábricas, ruas, trabalho, lazer, e o próprio cinegrafista filmando tudo isso.',
     contexto: 'Manifesto do "cine-olho" de Vertov: cinema sem atores, sem roteiro e sem cartelas, só a realidade montada. Eleito várias vezes o melhor documentário de todos os tempos.',
@@ -83,7 +83,7 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'Cinema Hoje e Ontem (YouTube)', url: 'https://www.youtube.com/watch?v=uf7PT22Hd58', nota: 'Filme mudo em domínio público; quase não tem cartelas, as poucas estão legendadas em português.' }]
   },
   {
-    titulo: 'Três Canções para Lênin', original: 'Три песни о Ленине (Tri pesni o Lenine)', ano: 1934, direcao: 'Dziga Vertov', pais: 'URSS', tipo: 'Documentário',
+    titulo: 'Três Canções para Lênin', original: 'Три песни о Ленине (Tri pesni o Lenine)', ano: 1934, direcao: 'Dziga Vertov', pais: 'URSS', tipo: 'Documentário', audio: 'Russo',
     cores: ['#1e1a16', '#a8322a'],
     sinopse: 'Três canções populares da Ásia Central sobre Lênin guiam um retrato da sua morte e do que a Revolução mudou na vida dos povos do antigo império, sobretudo das mulheres.',
     contexto: 'Feito para os 10 anos da morte de Lênin, com imagens de arquivo e do próprio velório. É o primeiro grande filme sonoro de Vertov.',
@@ -92,13 +92,13 @@ export const FILMES_INICIAIS = [
     fontes: [{ site: 'socialismo.CINE (YouTube)', url: 'https://www.youtube.com/watch?v=WFuvUO1riIM', nota: 'Filme em domínio público, com legenda em português.' }]
   },
   {
-    titulo: 'Soy Cuba', original: 'Я — Куба (Eu sou Cuba)', ano: 1964, direcao: 'Mikhail Kalatozov', pais: 'URSS / Cuba', tipo: 'Ficção',
+    titulo: 'Soy Cuba', original: 'Я — Куба (Eu sou Cuba)', ano: 1964, direcao: 'Mikhail Kalatozov', pais: 'URSS / Cuba', tipo: 'Ficção', audio: 'Espanhol e inglês, com narração em russo por cima',
     cores: ['#1d2b24', '#3f6b4f'],
     sinopse: 'Quatro histórias da Cuba de Batista até a Revolução: a miséria em Havana, o camponês expulso da terra, os estudantes perseguidos e o povo que sobe a Sierra Maestra.',
     contexto: 'Coprodução soviético-cubana filmada logo após a vitória de 1959. Ignorada na época, foi redescoberta nos anos 1990 e hoje é considerada uma obra-prima pela sua câmera em movimento.',
     perguntas: ['Como o filme mostra a relação entre a miséria do povo e o luxo da Havana de Batista?', 'Por que o camponês e o estudante chegam à luta armada?', 'O que o último episódio diz sobre o papel das massas na Revolução?'],
     video: '',
-    fontes: [{ site: 'Mosfilm (canal oficial no YouTube)', url: 'https://www.youtube.com/watch?v=lt-RbV8KiC0', nota: 'Versão restaurada em 4K, publicada pelo próprio estúdio, com narração em russo sobre o áudio original.' }]
+    fontes: [{ site: 'Mosfilm (canal oficial no YouTube)', url: 'https://www.youtube.com/watch?v=lt-RbV8KiC0', nota: 'Versão restaurada em 4K, publicada pelo próprio estúdio. Legenda em português traduzida pelo Cineclube.', legenda: 'legendas/soy-cuba.vtt' }]
   },
   {
     titulo: 'Diários de Motocicleta', original: 'Diarios de motocicleta', ano: 2004, direcao: 'Walter Salles', pais: 'Argentina / Brasil / EUA', tipo: 'Ficção',

@@ -246,6 +246,15 @@ function linkEmbed(url) {
 const seguro = u => /^https:\/\//i.test(u || '') ? u : '';
 const dominio = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 const temGratis = f => !!(f.video || (f.fontes || []).length);
+// Tipo de versão: áudio e legenda
+const ehMudo = f => /^mudo$/i.test(f.audio || '');
+const legCineclube = f => (f.fontes || []).some(x => x.legenda);
+function versao(f) {
+  if (ehMudo(f)) return 'Filme mudo · cartelas em português';
+  const leg = legCineclube(f) ? 'Legenda em português feita pelo Cineclube' : (f.fontes || []).length ? 'Legenda em português' : '';
+  return [f.audio ? 'Áudio: ' + f.audio : '', leg].filter(Boolean).join(' · ');
+}
+const seloVersao = f => ehMudo(f) ? 'Mudo' : legCineclube(f) ? 'Legenda Cineclube' : (f.fontes || []).length ? 'Legendado' : '';
 
 function desenhar() {
   const lista = FILMES.map((f, i) => ({ f, i })).filter(({ f }) => filtro === 'todos' || (filtro === 'gratis' ? temGratis(f) : f.tipo === filtro));
@@ -260,7 +269,7 @@ function desenhar() {
       <div class="info">
         <b>${esc(f.titulo)}</b>
         <small>${esc(f.direcao)} · ${esc(f.pais)}</small>
-        <span class="selo">${esc(f.tipo)}</span>${temGratis(f) ? ' <span class="selo gratis">Grátis</span>' : ''}
+        <span class="selo">${esc(f.tipo)}</span>${temGratis(f) ? ' <span class="selo gratis">Grátis</span>' : ''}${seloVersao(f) ? ' <span class="selo">' + esc(seloVersao(f)) + '</span>' : ''}
       </div>
     </button>`).join('') || '<p class="vazio">Nenhum filme aqui ainda.</p>';
   $('#conta').textContent = lista.length + (lista.length === 1 ? ' filme' : ' filmes');
@@ -292,6 +301,7 @@ function abrir(i) {
   $('#j-tit').textContent = f.titulo;
   $('#j-orig').textContent = f.original && f.original !== f.titulo ? f.original : '';
   $('#j-dados').textContent = [f.ano, f.direcao, f.pais, f.tipo].filter(Boolean).join(' · ');
+  $('#j-versao').textContent = versao(f); $('#j-versao').hidden = !versao(f);
   $('#j-sinopse').textContent = f.sinopse || '';
   $('#j-ctx').textContent = f.contexto || '';
   $('#j-onde').innerHTML = fontes.length
@@ -411,7 +421,7 @@ $('#a-filmes').addEventListener('click', async e => {
   const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
   if (ed) {
     const f = FILMES[+ed.dataset.ed]; editando = f.id; aviso($('#a-fmsg'), '');
-    for (const k of ['titulo', 'original', 'ano', 'tipo', 'direcao', 'pais', 'sinopse', 'contexto', 'video']) form.elements[k].value = f[k] ?? '';
+    for (const k of ['titulo', 'original', 'ano', 'tipo', 'direcao', 'pais', 'audio', 'sinopse', 'contexto', 'video']) form.elements[k].value = f[k] ?? '';
     form.elements.c1.value = f.cores?.[0] || '#2a2a2a'; form.elements.c2.value = f.cores?.[1] || '#8c1c13';
     form.elements.perguntas.value = (f.perguntas || []).join('\n');
     form.elements.fontes.value = (f.fontes || []).map(x => [x.site, x.url, x.nota || ''].concat(x.legenda ? [x.legenda] : []).join(' | ').replace(/ \| $/, '')).join('\n');
@@ -432,7 +442,7 @@ form.addEventListener('submit', async e => {
   if (el.video.value && !linkEmbed(el.video.value)) return aviso($('#a-fmsg'), 'O vídeo próprio precisa ser um link do Google Drive, YouTube ou Vimeo.');
   const dados = {
     titulo: el.titulo.value.trim(), original: el.original.value.trim(), ano: +el.ano.value, tipo: el.tipo.value,
-    direcao: el.direcao.value.trim(), pais: el.pais.value.trim(), cores: [el.c1.value, el.c2.value],
+    direcao: el.direcao.value.trim(), pais: el.pais.value.trim(), audio: el.audio.value.trim(), cores: [el.c1.value, el.c2.value],
     sinopse: el.sinopse.value.trim(), contexto: el.contexto.value.trim(),
     perguntas: el.perguntas.value.split('\n').map(x => x.trim()).filter(Boolean),
     video: el.video.value.trim(), fontes
@@ -449,7 +459,8 @@ $('#a-semente').onclick = async () => {
   const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
   const b = writeBatch(db);
   const ja = new Set(FILMES.map(f => f.id));
-  FILMES_INICIAIS.forEach((f, i) => { if (!ja.has(slug(f.titulo))) b.set(doc(db, 'filmes', slug(f.titulo)), { ...f, ordem: i }); });
+  // Novos: entram inteiros. Já existentes: só atualiza áudio e fontes (legendas), sem mexer no resto.
+  FILMES_INICIAIS.forEach((f, i) => { const r = doc(db, 'filmes', slug(f.titulo)); if (!ja.has(r.id)) b.set(r, { ...f, ordem: i }); else b.set(r, { audio: f.audio || '', fontes: f.fontes || [] }, { merge: true }); });
   try { await b.commit(); } catch (er) { alertaPainel(erro(er)); }
   $('#a-semente').disabled = false; await carregarFilmes(); painel();
 };
