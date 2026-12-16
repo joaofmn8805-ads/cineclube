@@ -220,6 +220,17 @@ const PLAY = '<div class="play"><span><svg width="22" height="22" viewBox="0 0 2
 async function carregarFilmes() {
   const s = await getDocs(collection(db, 'filmes'));
   FILMES = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordem ?? 999) - (b.ordem ?? 999) || a.ano - b.ano);
+  // Completa capa, coleção, áudio, destaque e legendas a partir da lista oficial, sem depender do botão do painel
+  try {
+    const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
+    const base = new Map(FILMES_INICIAIS.map(f => [slug(f.titulo), f]));
+    for (const f of FILMES) {
+      const b = base.get(f.id); if (!b) continue;
+      for (const k of ['capa', 'colecao', 'audio']) if (!f[k] && b[k]) f[k] = b[k];
+      if (f.destaque === undefined && b.destaque) f.destaque = true;
+      if (b.fontes?.some(x => x.legenda) && !f.fontes?.some(x => x.legenda)) f.fontes = b.fontes;
+    }
+  } catch (e) { /* segue com o que veio do banco */ }
 }
 
 async function abrirSite(user) {
