@@ -1,0 +1,403 @@
+/* Cineclube — login, aprovação e catálogo (Firebase Auth + Firestore) */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  sendEmailVerification, sendPasswordResetEmail, signOut, updateProfile, validatePassword
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, getDocs, collection, writeBatch, updateDoc, deleteDoc, addDoc, setDoc,
+  serverTimestamp, query, where
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyA0_xlT2BHvIKhVVHUpMj2UZixNkyR2pKo',
+  authDomain: 'cineclube-d11b4.firebaseapp.com',
+  projectId: 'cineclube-d11b4',
+  storageBucket: 'cineclube-d11b4.firebasestorage.app',
+  messagingSenderId: '789705422460',
+  appId: '1:789705422460:web:bd2bc9b544b16d477ebbf9'
+});
+const auth = getAuth(app);
+auth.languageCode = 'pt-BR';
+const db = getFirestore(app);
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VISOES = ['#v-carregando', '#v-acesso', '#v-estado', '#v-site', '#v-admin'];
+function mostrar(v) { VISOES.forEach(x => { $(x).hidden = x !== v; }); window.scrollTo(0, 0); }
+function aviso(el, txt, ok = false) { el.hidden = !txt; el.textContent = txt || ''; el.classList.toggle('ok', ok); }
+const RE_USUARIO = /^[a-z0-9_.]{3,20}$/;
+const URL_SITE = location.origin + location.pathname;
+
+const ERROS = {
+  'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/invalid-login-credentials': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/invalid-email': 'Esse e-mail não é válido.',
+  'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Use "Entrar".',
+  'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/password-does-not-meet-requirements': 'A senha não cumpre todos os critérios.',
+  'auth/weak-password': 'A senha não cumpre todos os critérios.',
+  'auth/network-request-failed': 'Sem conexão. Verifique a internet.',
+  'auth/user-disabled': 'Esta conta foi desativada.',
+  'permission-denied': 'Sem permissão para isso.'
+};
+const erro = e => ERROS[e?.code] || 'Algo deu errado. Tente de novo.';
+
+/* ---------- senha forte ---------- */
+const REGRAS = {
+  tam: s => s.length >= 10,
+  mai: s => /[A-Z]/.test(s),
+  min: s => /[a-z]/.test(s),
+  num: s => /\d/.test(s),
+  esp: s => /[^A-Za-z0-9]/.test(s)
+};
+function conferirSenha() {
+  const s = $('#c-senha').value; let n = 0;
+  document.querySelectorAll('#c-regras li').forEach(li => { const ok = REGRAS[li.dataset.r](s); li.classList.toggle('ok', ok); n += ok; });
+  const m = $('#c-medidor'); m.style.width = (n * 20) + '%';
+  m.style.background = n === 5 ? '#2e6b3a' : n >= 3 ? '#c98a3c' : 'var(--red)';
+  return n === 5;
+}
+$('#c-senha').addEventListener('input', conferirSenha);
+document.querySelectorAll('.ver').forEach(b => b.addEventListener('click', () => {
+  const i = b.previousElementSibling; const ver = i.type === 'password';
+  i.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Mostrar';
+}));
+$('#c-usuario').addEventListener('input', e => { e.target.value = e.target.value.toLowerCase().replace(/\s/g, ''); });
+
+/* ---------- abas ---------- */
+function aba(qual) {
+  $('#aba-entrar').setAttribute('aria-selected', qual === 'entrar');
+  $('#aba-criar').setAttribute('aria-selected', qual === 'criar');
+  $('#f-entrar').hidden = qual !== 'entrar';
+  $('#f-criar').hidden = qual !== 'criar';
+  $('#f-esqueci').hidden = qual !== 'esqueci';
+}
+$('#aba-entrar').onclick = () => aba('entrar');
+$('#aba-criar').onclick = () => aba('criar');
+$('#esqueci').onclick = () => { $('#r-email').value = $('#e-email').value; aba('esqueci'); };
+$('#voltar').onclick = () => aba('entrar');
+
+function ocupado(form, sim) { form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = sim; }); }
+
+/* ---------- entrar ---------- */
+$('#f-entrar').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; aviso($('#e-msg'), '');
+  const email = $('#e-email').value.trim(), senha = $('#e-senha').value;
+  if (!email || !senha) return aviso($('#e-msg'), 'Preencha e-mail e senha.');
+  ocupado(f, true);
+  try { await signInWithEmailAndPassword(auth, email, senha); $('#e-senha').value = ''; }
+  catch (er) { aviso($('#e-msg'), erro(er)); }
+  ocupado(f, false);
+});
+
+/* ---------- esqueci a senha ---------- */
+$('#f-esqueci').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; const email = $('#r-email').value.trim();
+  if (!email) return aviso($('#r-msg'), 'Digite seu e-mail.');
+  ocupado(f, true);
+  try { await sendPasswordResetEmail(auth, email, { url: URL_SITE }); }
+  catch (er) { if (er.code === 'auth/invalid-email') { ocupado(f, false); return aviso($('#r-msg'), erro(er)); } }
+  aviso($('#r-msg'), 'Se houver uma conta com esse e-mail, o link chega em instantes. Veja também o spam.', true);
+  ocupado(f, false);
+});
+
+/* ---------- criar conta ---------- */
+let criando = false;
+$('#f-criar').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; const msg = $('#c-msg'); aviso(msg, '');
+  const nome = $('#c-nome').value.trim().replace(/\s+/g, ' ');
+  const usuario = $('#c-usuario').value.trim();
+  const email = $('#c-email').value.trim();
+  const senha = $('#c-senha').value;
+  if (nome.length < 2) return aviso(msg, 'Digite seu nome.');
+  if (!RE_USUARIO.test(usuario)) return aviso(msg, 'O usuário deve ter de 3 a 20 caracteres: letras minúsculas, números, ponto ou _.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return aviso(msg, 'Digite um e-mail válido.');
+  if (!conferirSenha()) return aviso(msg, 'A senha precisa cumprir todos os critérios da lista.');
+  if (senha !== $('#c-senha2').value) return aviso(msg, 'As duas senhas não são iguais.');
+  ocupado(f, true); criando = true;
+  try {
+    const st = await validatePassword(auth, senha);
+    if (!st.isValid) throw { code: 'auth/password-does-not-meet-requirements' };
+    if ((await getDoc(doc(db, 'nomes', usuario))).exists()) throw { code: 'usuario-em-uso' };
+    const cred = await createUserWithEmailAndPassword(auth, email, senha);
+    try {
+      await updateProfile(cred.user, { displayName: nome });
+      const b = writeBatch(db);
+      b.set(doc(db, 'nomes', usuario), { uid: cred.user.uid });
+      b.set(doc(db, 'usuarios', cred.user.uid), { nome, usuario, email: cred.user.email, status: 'confirmando', avisado: false, criado: serverTimestamp() });
+      await b.commit();
+    } catch (er2) {
+      await cred.user.delete().catch(() => {});
+      throw er2.code === 'permission-denied' ? { code: 'usuario-em-uso' } : er2;
+    }
+    await sendEmailVerification(cred.user, { url: URL_SITE });
+    f.reset(); conferirSenha();
+  } catch (er) {
+    aviso(msg, er.code === 'usuario-em-uso' ? 'Esse usuário já existe. Escolha outro.' : erro(er));
+  }
+  criando = false; ocupado(f, false);
+  if (auth.currentUser) rotear(auth.currentUser);
+});
+
+/* ---------- sair ---------- */
+document.querySelectorAll('.sair').forEach(b => b.addEventListener('click', () => signOut(auth)));
+
+/* ---------- telas de estado ---------- */
+const ICONES = {
+  email: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  relogio: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  bloqueio: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>'
+};
+function estado(user, icone, tit, txt, acoes = []) {
+  $('#s-quem').textContent = user.email;
+  $('#s-icone').innerHTML = ICONES[icone];
+  $('#s-tit').textContent = tit;
+  $('#s-txt').textContent = txt;
+  aviso($('#s-msg'), '');
+  const box = $('#s-acoes'); box.innerHTML = '';
+  acoes.forEach(([rotulo, fn, sec]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (sec ? ' sec' : ''); b.textContent = rotulo;
+    b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } };
+    box.appendChild(b);
+  });
+  mostrar('#v-estado');
+}
+
+/* ---------- roteamento por situação ---------- */
+let perfil = null, ehAdmin = false;
+
+async function rotear(user) {
+  if (!user) { perfil = null; ehAdmin = false; aba('entrar'); mostrar('#v-acesso'); return; }
+  if (criando) return;
+
+  if (!user.emailVerified) {
+    return estado(user, 'email', 'Confirme seu e-mail',
+      'Enviamos um link de confirmação para ' + user.email + '. Abra o e-mail (veja também o spam), clique no link e depois volte aqui.',
+      [['Já confirmei', async () => { await user.reload(); if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); rotear(auth.currentUser); } else aviso($('#s-msg'), 'Ainda não aparece como confirmado. Clique no link do e-mail e tente de novo.'); }],
+       ['Reenviar e-mail', async () => { try { await sendEmailVerification(user, { url: URL_SITE }); aviso($('#s-msg'), 'E-mail reenviado.', true); } catch (er) { aviso($('#s-msg'), erro(er)); } }, true]]);
+  }
+
+  ehAdmin = await testarAdmin();
+  let snap;
+  try { snap = await getDoc(doc(db, 'usuarios', user.uid)); } catch (er) { snap = null; }
+  perfil = snap && snap.exists() ? snap.data() : null;
+
+  if (perfil && perfil.status === 'confirmando') {
+    try { await updateDoc(doc(db, 'usuarios', user.uid), { status: 'pendente' }); perfil.status = 'pendente'; }
+    catch (er) { await user.getIdToken(true); try { await updateDoc(doc(db, 'usuarios', user.uid), { status: 'pendente' }); perfil.status = 'pendente'; } catch (e2) {} }
+  }
+
+  if (ehAdmin) return abrirSite(user);
+  if (!perfil) {
+    return estado(user, 'bloqueio', 'Cadastro incompleto', 'Não encontramos o seu cadastro. Saia e crie a conta de novo.', [['Sair', () => signOut(auth)]]);
+  }
+  if (perfil.status === 'aprovado') return abrirSite(user);
+  if (perfil.status === 'recusado' || perfil.status === 'bloqueado') {
+    return estado(user, 'bloqueio', 'Acesso não liberado', 'Seu pedido de acesso não foi aprovado. Se acha que é um engano, fale com quem te convidou.', [['Sair', () => signOut(auth), true]]);
+  }
+  return estado(user, 'relogio', 'Aguardando aprovação',
+    'Seu e-mail foi confirmado e o pedido de acesso foi enviado, ' + (perfil.nome || '') + '. Assim que for aprovado, é só entrar de novo.',
+    [['Verificar de novo', () => rotear(auth.currentUser)], ['Sair', () => signOut(auth), true]]);
+}
+
+async function testarAdmin() {
+  try { await getDocs(query(collection(db, 'usuarios'), where('status', '==', 'pendente'))); return true; }
+  catch (e) { return false; }
+}
+
+onAuthStateChanged(auth, u => { rotear(u); });
+window.addEventListener('hashchange', () => { if (!$('#v-site').hidden || !$('#v-admin').hidden) abrirSite(auth.currentUser); });
+
+/* ================= CATÁLOGO ================= */
+let FILMES = [], filtro = 'todos';
+const ESTRELA = '<svg class="estrela" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#fff" points="12,1.5 14.9,8.6 22.5,8.9 16.6,13.8 18.6,21.2 12,17 5.4,21.2 7.4,13.8 1.5,8.9 9.1,8.6"/></svg>';
+const PLAY = '<div class="play"><span><svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#15130f"/></svg></span></div>';
+
+async function carregarFilmes() {
+  const s = await getDocs(collection(db, 'filmes'));
+  FILMES = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordem ?? 999) - (b.ordem ?? 999) || a.ano - b.ano);
+}
+
+async function abrirSite(user) {
+  const nome = perfil?.nome || user.displayName || user.email;
+  $('#t-quem').textContent = $('#a-quem').textContent = nome + (perfil?.usuario ? ' · @' + perfil.usuario : '');
+  $('#t-admin').hidden = !ehAdmin;
+  try { await carregarFilmes(); } catch (e) { FILMES = []; }
+  if (ehAdmin && location.hash === '#admin') { mostrar('#v-admin'); return painel(); }
+  mostrar('#v-site'); desenhar();
+  if (ehAdmin) contarPendentes();
+  if (location.hash && location.hash !== '#admin') { const i = FILMES.findIndex(f => '#' + slug(f.titulo) === location.hash); if (i >= 0) abrir(i); }
+}
+
+function linkEmbed(url) {
+  if (!url) return '';
+  let m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{20,})/);
+  if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+  m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0';
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return 'https://player.vimeo.com/video/' + m[1];
+  return '';
+}
+const seguro = u => /^https:\/\//i.test(u || '') ? u : '';
+const dominio = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const temGratis = f => !!(f.video || (f.fontes || []).length);
+
+function desenhar() {
+  const lista = FILMES.map((f, i) => ({ f, i })).filter(({ f }) => filtro === 'todos' || (filtro === 'gratis' ? temGratis(f) : f.tipo === filtro));
+  $('#grade').innerHTML = lista.map(({ f, i }) => `
+    <button type="button" class="filme" data-i="${i}" aria-label="${esc(f.titulo)}, ${esc(f.ano)}">
+      <div class="capa" style="--c1:${esc(f.cores?.[0] || '#2a2a2a')};--c2:${esc(f.cores?.[1] || '#8c1c13')}">
+        ${ESTRELA}
+        <span class="ano">${esc(f.ano)}</span>
+        <span class="tit${String(f.titulo).length > 22 ? ' longo' : ''}">${esc(f.titulo)}</span>
+        ${PLAY}
+      </div>
+      <div class="info">
+        <b>${esc(f.titulo)}</b>
+        <small>${esc(f.direcao)} · ${esc(f.pais)}</small>
+        <span class="selo">${esc(f.tipo)}</span>${temGratis(f) ? ' <span class="selo gratis">Grátis</span>' : ''}
+      </div>
+    </button>`).join('') || '<p class="vazio">Nenhum filme aqui ainda.</p>';
+  $('#conta').textContent = lista.length + (lista.length === 1 ? ' filme' : ' filmes');
+}
+
+function abrir(i) {
+  const f = FILMES[i]; if (!f) return;
+  const fontes = (f.fontes || []).filter(x => seguro(x.url));
+  const tela = $('#tela'), av = $('#j-aviso');
+  av.hidden = true; av.innerHTML = '';
+  const proprio = linkEmbed(f.video);
+  const ext = fontes.find(x => linkEmbed(x.url));
+  if (proprio) {
+    tela.innerHTML = `<iframe src="${esc(proprio)}" title="${esc(f.titulo)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  } else if (ext) {
+    tela.innerHTML = `<iframe src="${esc(linkEmbed(ext.url))}" title="${esc(f.titulo)} — ${esc(ext.site)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    av.innerHTML = `<span>Este vídeo é de outro site: <b>${esc(ext.site)}</b> (${esc(dominio(ext.url))}). O Cineclube só o exibe aqui.</span><a href="${esc(ext.url)}" target="_blank" rel="noopener noreferrer">Ver no site original ↗</a>`;
+    av.hidden = false;
+  } else if (fontes.length) {
+    const x = fontes[0];
+    tela.innerHTML = `<div class="externo"><strong>${esc(f.titulo)}</strong>Disponível de graça em <b>${esc(x.site)}</b> (${esc(dominio(x.url))}).<br>Esse site não permite exibir o vídeo aqui dentro: ele vai abrir numa nova aba.<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Abrir em ${esc(x.site)} ↗</a></div>`;
+  } else {
+    tela.innerHTML = `<div class="semvideo"><strong>${esc(f.titulo)}</strong>Ainda não encontramos uma opção gratuita e legal para assistir este filme.</div>`;
+  }
+  $('#j-tit').textContent = f.titulo;
+  $('#j-orig').textContent = f.original && f.original !== f.titulo ? f.original : '';
+  $('#j-dados').textContent = [f.ano, f.direcao, f.pais, f.tipo].filter(Boolean).join(' · ');
+  $('#j-sinopse').textContent = f.sinopse || '';
+  $('#j-ctx').textContent = f.contexto || '';
+  $('#j-onde').innerHTML = fontes.length
+    ? '<ul>' + fontes.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.site)} ↗</a><small>${esc(dominio(x.url))}${x.nota ? ' · ' + esc(x.nota) : ''}</small></li>`).join('') + '</ul>'
+    : '<p class="nada">Nenhuma opção gratuita e legal encontrada no momento.</p>';
+  $('#j-perg').innerHTML = (f.perguntas || []).map(p => '<li>' + esc(p) + '</li>').join('');
+  $('#janela').showModal();
+  $('#janela').scrollTop = 0;
+  history.replaceState(null, '', '#' + slug(f.titulo));
+}
+function fechar() { $('#janela').close(); }
+function slug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+$('#grade').addEventListener('click', e => { const b = e.target.closest('.filme'); if (b) abrir(+b.dataset.i); });
+document.querySelector('.filtros').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filtro = b.dataset.f;
+  document.querySelectorAll('.filtros button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  desenhar();
+});
+$('#fechar').addEventListener('click', fechar);
+$('#janela').addEventListener('click', e => { if (e.target === e.currentTarget) fechar(); });
+$('#janela').addEventListener('close', () => { $('#tela').innerHTML = ''; history.replaceState(null, '', location.pathname); });
+
+/* ================= ADMINISTRAÇÃO ================= */
+async function contarPendentes() {
+  try {
+    const s = await getDocs(query(collection(db, 'usuarios'), where('status', '==', 'pendente')));
+    $('#t-cont').hidden = !s.size; $('#t-cont').textContent = s.size;
+  } catch (e) {}
+}
+
+const dataBR = t => t?.toDate ? t.toDate().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+async function painel() {
+  const s = await getDocs(collection(db, 'usuarios'));
+  const todos = s.docs.map(d => ({ uid: d.id, ...d.data() }));
+  const pessoa = u => `<div class="pess"><b>${esc(u.nome)} <span style="font-weight:400;color:var(--mut)">@${esc(u.usuario)}</span></b><small>${esc(u.email)}${u.criado ? ' · ' + esc(dataBR(u.criado)) : ''}</small></div>`;
+  const bloco = (lista, botoes, vazio) => lista.length
+    ? lista.map(u => `<div class="linha" data-uid="${esc(u.uid)}">${pessoa(u)}<div class="acoes">${botoes}</div></div>`).join('')
+    : `<div class="vazio">${vazio}</div>`;
+  const pend = todos.filter(u => u.status === 'pendente');
+  $('#a-pend').innerHTML = bloco(pend, '<button type="button" class="sim" data-a="aprovado">Aprovar</button><button type="button" class="nao" data-a="recusado">Recusar</button>', 'Nenhum pedido aguardando.');
+  $('#a-aprov').innerHTML = bloco(todos.filter(u => u.status === 'aprovado'), '<button type="button" class="nao" data-a="bloqueado">Tirar acesso</button>', 'Ninguém aprovado ainda.');
+  $('#a-rec').innerHTML = bloco(todos.filter(u => u.status === 'recusado' || u.status === 'bloqueado'), '<button type="button" class="sim" data-a="aprovado">Aprovar</button>', 'Nenhum.');
+  const conf = todos.filter(u => u.status === 'confirmando').length;
+  if (conf) $('#a-pend').insertAdjacentHTML('beforeend', `<div class="vazio">${conf} ${conf === 1 ? 'pessoa criou a conta mas ainda não confirmou' : 'pessoas criaram a conta mas ainda não confirmaram'} o e-mail.</div>`);
+  $('#a-filmes').innerHTML = FILMES.length
+    ? FILMES.map((f, i) => `<div class="linha"><div class="pess"><b>${esc(f.titulo)}</b><small>${esc(f.ano)} · ${esc(f.tipo)}${temGratis(f) ? ' · grátis para ver' : ''}</small></div><div class="acoes"><button type="button" data-ed="${i}">Editar</button><button type="button" class="nao" data-del="${i}">Excluir</button></div></div>`).join('')
+    : '<div class="vazio">Nenhum filme no banco ainda.</div>';
+  $('#a-semente').hidden = FILMES.length > 0;
+  $('#t-cont').hidden = !pend.length; $('#t-cont').textContent = pend.length;
+}
+
+document.querySelectorAll('#a-pend, #a-aprov, #a-rec').forEach(box => box.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const uid = b.closest('.linha').dataset.uid; b.disabled = true;
+  try { await updateDoc(doc(db, 'usuarios', uid), { status: b.dataset.a, decidido: serverTimestamp() }); }
+  catch (er) { alertaPainel(erro(er)); }
+  painel();
+}));
+function alertaPainel(t) { aviso($('#a-fmsg'), t); $('#a-form').hidden = false; }
+
+/* filmes */
+let editando = null;
+const form = $('#a-form');
+$('#a-novo').onclick = () => { editando = null; form.reset(); aviso($('#a-fmsg'), ''); form.hidden = false; form.scrollIntoView({ behavior: 'smooth' }); };
+$('#a-cancel').onclick = () => { form.hidden = true; };
+$('#a-filmes').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+  if (ed) {
+    const f = FILMES[+ed.dataset.ed]; editando = f.id; aviso($('#a-fmsg'), '');
+    for (const k of ['titulo', 'original', 'ano', 'tipo', 'direcao', 'pais', 'sinopse', 'contexto', 'video']) form.elements[k].value = f[k] ?? '';
+    form.elements.c1.value = f.cores?.[0] || '#2a2a2a'; form.elements.c2.value = f.cores?.[1] || '#8c1c13';
+    form.elements.perguntas.value = (f.perguntas || []).join('\n');
+    form.elements.fontes.value = (f.fontes || []).map(x => [x.site, x.url, x.nota].filter(Boolean).join(' | ')).join('\n');
+    form.hidden = false; form.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (del) {
+    const f = FILMES[+del.dataset.del];
+    if (del.dataset.conf !== '1') { del.dataset.conf = '1'; del.textContent = 'Confirmar exclusão'; return; }
+    await deleteDoc(doc(db, 'filmes', f.id)); await carregarFilmes(); painel();
+  }
+});
+form.addEventListener('submit', async e => {
+  e.preventDefault(); const el = form.elements;
+  const fontes = el.fontes.value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0] && p[1])
+    .map(([site, url, nota]) => ({ site, url, nota: nota || '' }));
+  const ruim = fontes.find(x => !seguro(x.url));
+  if (ruim) return aviso($('#a-fmsg'), 'O link de "' + ruim.site + '" precisa começar com https://');
+  if (el.video.value && !linkEmbed(el.video.value)) return aviso($('#a-fmsg'), 'O vídeo próprio precisa ser um link do Google Drive, YouTube ou Vimeo.');
+  const dados = {
+    titulo: el.titulo.value.trim(), original: el.original.value.trim(), ano: +el.ano.value, tipo: el.tipo.value,
+    direcao: el.direcao.value.trim(), pais: el.pais.value.trim(), cores: [el.c1.value, el.c2.value],
+    sinopse: el.sinopse.value.trim(), contexto: el.contexto.value.trim(),
+    perguntas: el.perguntas.value.split('\n').map(x => x.trim()).filter(Boolean),
+    video: el.video.value.trim(), fontes
+  };
+  if (!dados.titulo || !dados.ano) return aviso($('#a-fmsg'), 'Preencha pelo menos título e ano.');
+  try {
+    if (editando) await setDoc(doc(db, 'filmes', editando), dados, { merge: true });
+    else await addDoc(collection(db, 'filmes'), { ...dados, ordem: FILMES.length });
+    form.hidden = true; await carregarFilmes(); painel();
+  } catch (er) { aviso($('#a-fmsg'), erro(er)); }
+});
+$('#a-semente').onclick = async () => {
+  $('#a-semente').disabled = true;
+  const { FILMES_INICIAIS } = await import('./filmes-iniciais.js');
+  const b = writeBatch(db);
+  FILMES_INICIAIS.forEach((f, i) => b.set(doc(db, 'filmes', slug(f.titulo)), { ...f, ordem: i }));
+  try { await b.commit(); } catch (er) { alertaPainel(erro(er)); }
+  $('#a-semente').disabled = false; await carregarFilmes(); painel();
+};
