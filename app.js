@@ -226,10 +226,13 @@ async function carregarFilmes() {
     const base = new Map(FILMES_INICIAIS.map(f => [slug(f.titulo), f]));
     for (const f of FILMES) {
       const b = base.get(f.id); if (!b) continue;
-      for (const k of ['capa', 'colecao', 'audio']) if (!f[k] && b[k]) f[k] = b[k];
+      for (const k of ['capa', 'colecao', 'audio', 'revolucao', 'revOrdem']) if (!f[k] && b[k]) f[k] = b[k];
       if (f.destaque === undefined && b.destaque) f.destaque = true;
       if (b.fontes?.some(x => x.legenda) && !f.fontes?.some(x => x.legenda)) f.fontes = b.fontes;
     }
+    // filmes novos da lista oficial que ainda não estão no banco também aparecem
+    const ja = new Set(FILMES.map(f => f.id));
+    FILMES_INICIAIS.forEach((f, i) => { const id = slug(f.titulo); if (!ja.has(id)) FILMES.push({ id, ...f, ordem: i, soLista: true }); });
   } catch (e) { /* segue com o que veio do banco */ }
 }
 
@@ -268,7 +271,9 @@ function versao(f) {
 const seloVersao = f => ehMudo(f) ? 'Mudo' : legCineclube(f) ? 'Legenda Cineclube' : (f.fontes || []).length ? 'Legendado' : '';
 
 // ===== Catálogo: destaque + fileiras por coleção =====
+const REVOLUCOES = 'Revoluções no cinema';
 const COLECOES = [
+  [REVOLUCOES, 'Das greves de 1903 à Revolução Cubana: as revoluções contadas pelo cinema, em ordem histórica.'],
   ['Sergei Eisenstein', 'A obra do mestre da montagem soviética, do cinema mudo a Ivan, o Terrível.'],
   ['Cinema soviético', 'Clássicos de Pudovkin e Vertov sobre a Revolução e a construção do socialismo.'],
   ['Revolução Cubana · ficção', 'A luta contra Batista e a nova Cuba contadas em filmes de ficção.'],
@@ -276,6 +281,8 @@ const COLECOES = [
 ];
 const disponivel = f => !!(linkEmbed(f.video) || (f.fontes || []).some(x => linkEmbed(x.url)));
 const colecaoDe = f => f.colecao || (f.tipo === 'Documentário' ? 'Documentários' : 'Outros filmes');
+const naColecao = (f, n) => n === REVOLUCOES ? !!f.revolucao : colecaoDe(f) === n;
+const ordemCol = n => (a, b) => n === REVOLUCOES ? (a.f.revOrdem ?? 99) - (b.f.revOrdem ?? 99) : 0;
 const ytId = f => { for (const u of [f.video, ...(f.fontes || []).map(x => x.url)]) { const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|embed\/)([\w-]{11})/); if (m) return m[1]; } return ''; };
 const thumb = f => { const id = ytId(f); return id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : ''; };
 // Capa oficial (pôster) > imagem do vídeo > cartaz tipográfico
@@ -284,7 +291,7 @@ function capaUrl(f) {
   const m = u.match(/^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/)(\w\/\w\w\/)([^/]+)$/);
   return m ? m[1] + 'thumb/' + m[2] + m[3] + '/500px-' + m[3] + (/\.(webm|tiff?)$/i.test(m[3]) ? '.jpg' : '') : u;
 }
-function card({ f, i }) {
+function card({ f, i }, revo = false) {
   const c = capaUrl(f), t = c ? '' : thumb(f), sv = seloVersao(f);
   return `<button type="button" class="card${c ? '' : ' semcapa'}" data-i="${i}" aria-label="${esc(f.titulo)}, ${esc(f.ano)}">
     <div class="img" style="--c1:${esc(f.cores?.[0] || '#1a1a1a')};--c2:${esc(f.cores?.[1] || '#5a1414')}">
@@ -293,14 +300,14 @@ function card({ f, i }) {
       ${sv ? `<span class="tag${legCineclube(f) ? ' cine' : ''}">${esc(sv)}</span>` : ''}
     </div>
     <div class="nome">${esc(f.titulo)}</div>
-    <div class="sub">${esc(f.direcao)} · ${esc(f.ano)}</div>
+    <div class="sub">${revo && f.revolucao ? `<span class="rev">${esc(f.revolucao)}</span>` : `${esc(f.direcao)} · ${esc(f.ano)}`}</div>
   </button>`;
 }
 function desenhar() {
   const todos = FILMES.map((f, i) => ({ f, i }));
   const ver = todos.filter(x => disponivel(x.f));
   const nomes = [...COLECOES.map(c => c[0]), ...new Set(todos.map(x => colecaoDe(x.f)).filter(n => !COLECOES.some(c => c[0] === n)))];
-  const usadas = nomes.filter(n => todos.some(x => colecaoDe(x.f) === n));
+  const usadas = nomes.filter(n => todos.some(x => naColecao(x.f, n)));
   // abas de coleção
   $('#colecoes').innerHTML = ['Início', ...usadas].map(n => `<button type="button" data-c="${esc(n)}" aria-pressed="${filtro === n || (filtro === 'todos' && n === 'Início')}">${esc(n)}</button>`).join('');
   // destaque
@@ -326,17 +333,17 @@ function desenhar() {
     if (!l.length) html += '<p class="fdesc" style="padding:20px clamp(16px,4vw,56px)">Nenhum filme encontrado.</p>';
   } else if (filtro === 'todos') {
     for (const n of usadas) {
-      const l = ver.filter(x => colecaoDe(x.f) === n);
+      const l = ver.filter(x => naColecao(x.f, n)).sort(ordemCol(n));
       if (!l.length) continue;
       const desc = (COLECOES.find(c => c[0] === n) || [])[1] || '';
-      html += `<section class="fila"><h3>${esc(n)} <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3>${desc ? `<p class="fdesc">${esc(desc)}</p>` : ''}<div class="trilho">${l.map(card).join('')}</div></section>`;
+      html += `<section class="fila"><h3>${esc(n)} <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3>${desc ? `<p class="fdesc">${esc(desc)}</p>` : ''}<div class="trilho">${l.map(x => card(x, n === REVOLUCOES)).join('')}</div></section>`;
     }
     const off = todos.filter(x => !disponivel(x.f));
     if (off.length) html += `<section class="fila off"><h3>Para debater <small>sem exibição gratuita por enquanto</small></h3><p class="fdesc">Filmes com ficha e perguntas de debate, mas sem uma versão gratuita e legal para assistir aqui.</p><div class="trilho">${off.map(card).join('')}</div></section>`;
   } else {
-    const l = todos.filter(x => colecaoDe(x.f) === filtro).sort((a, b) => disponivel(b.f) - disponivel(a.f));
+    const l = todos.filter(x => naColecao(x.f, filtro)).sort((a, b) => (disponivel(b.f) - disponivel(a.f)) || ordemCol(filtro)(a, b));
     const desc = (COLECOES.find(c => c[0] === filtro) || [])[1] || '';
-    html = `<section class="fila"><h3>${esc(filtro)} <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3>${desc ? `<p class="fdesc">${esc(desc)}</p>` : ''}<div class="grade2">${l.map(card).join('')}</div></section>`;
+    html = `<section class="fila"><h3>${esc(filtro)} <small>${l.length} ${l.length === 1 ? 'filme' : 'filmes'}</small></h3>${desc ? `<p class="fdesc">${esc(desc)}</p>` : ''}<div class="grade2">${l.map(x => card(x, filtro === REVOLUCOES)).join('')}</div></section>`;
   }
   $('#linhas').innerHTML = html || '<p class="fdesc" style="padding:40px 0">Nenhum filme aqui ainda.</p>';
 }
@@ -530,7 +537,7 @@ $('#a-semente').onclick = async () => {
   const b = writeBatch(db);
   const ja = new Set(FILMES.map(f => f.id));
   // Novos: entram inteiros. Já existentes: só atualiza capa, coleção, áudio e fontes (legendas), sem mexer no resto.
-  FILMES_INICIAIS.forEach((f, i) => { const r = doc(db, 'filmes', slug(f.titulo)); if (!ja.has(r.id)) b.set(r, { ...f, ordem: i }); else b.set(r, { audio: f.audio || '', colecao: f.colecao || '', destaque: !!f.destaque, capa: f.capa || '', fontes: f.fontes || [] }, { merge: true }); });
+  FILMES_INICIAIS.forEach((f, i) => { const r = doc(db, 'filmes', slug(f.titulo)); if (!ja.has(r.id)) b.set(r, { ...f, ordem: i }); else b.set(r, { audio: f.audio || '', colecao: f.colecao || '', destaque: !!f.destaque, capa: f.capa || '', revolucao: f.revolucao || '', revOrdem: f.revOrdem ?? 99, fontes: f.fontes || [] }, { merge: true }); });
   try { await b.commit(); } catch (er) { alertaPainel(erro(er)); }
   $('#a-semente').disabled = false; await carregarFilmes(); painel();
 };
